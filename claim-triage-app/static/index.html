@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Claim &amp; Ticket Triage Desk</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="app-header">
+      <a class="brand" href="/" aria-label="Claim and Ticket Triage Desk home">
+        <span class="brand-mark" aria-hidden="true">CT</span>
+        <span><strong>Claim &amp; Ticket</strong><small>Triage Desk</small></span>
+      </a>
+      <div class="header-actions">
+        <a class="button button-outline" id="export-button" href="/api/tickets/export/csv">↓ <span>Export CSV</span></a>
+        <a class="docs-link" href="/docs" target="_blank" rel="noopener">API docs <span aria-hidden="true">↗</span></a>
+        <button class="button button-primary" id="new-ticket-button" type="button">＋ <span>New Ticket</span></button>
+      </div>
+    </header>
+
+    <section class="intro">
+      <div>
+        <p class="eyebrow">OPERATIONS WORKSPACE</p>
+        <h1>Ticket triage</h1>
+        <p class="subtitle">A clear view of incoming requests, priorities, and what needs attention.</p>
+      </div>
+      <div class="health-indicator"><span class="live-dot"></span><span>Service operational</span></div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Ticket metrics">
+      <article class="metric-card">
+        <div class="metric-heading"><span>Total tickets</span><span class="metric-icon icon-blue" aria-hidden="true">▤</span></div>
+        <strong class="metric-value" id="metric-total">—</strong>
+        <span class="metric-caption">All recorded requests</span>
+      </article>
+      <article class="metric-card">
+        <div class="metric-heading"><span>Open</span><span class="metric-icon icon-violet" aria-hidden="true">◷</span></div>
+        <strong class="metric-value" id="metric-open">—</strong>
+        <span class="metric-caption">Awaiting resolution</span>
+      </article>
+      <article class="metric-card metric-overdue" id="overdue-card">
+        <div class="metric-heading"><span>Overdue</span><span class="metric-icon icon-red" aria-hidden="true">!</span></div>
+        <strong class="metric-value" id="metric-overdue">—</strong>
+        <span class="metric-caption">Past due and still open</span>
+      </article>
+      <article class="metric-card">
+        <div class="metric-heading"><span>Critical open</span><span class="metric-icon icon-orange" aria-hidden="true">↗</span></div>
+        <strong class="metric-value" id="metric-critical">—</strong>
+        <span class="metric-caption">Highest priority requests</span>
+      </article>
+    </section>
+
+    <section class="ticket-panel" aria-labelledby="queue-title">
+      <div class="panel-heading">
+        <div><h2 id="queue-title">Ticket queue</h2><p>Search, filter, and review operational requests.</p></div>
+        <span class="result-count" id="result-count">Loading…</span>
+      </div>
+      <form class="filter-bar" id="filter-form" role="search">
+        <label class="search-control"><span aria-hidden="true">⌕</span><input id="search-filter" type="search" placeholder="Search number, title, requester..." aria-label="Search tickets"></label>
+        <label class="filter-control"><span>Status</span><select id="status-filter" aria-label="Filter by status"><option value="">All statuses</option><option>New</option><option>In Review</option><option>Escalated</option><option>Resolved</option><option>Closed</option></select></label>
+        <label class="filter-control"><span>Priority</span><select id="priority-filter" aria-label="Filter by priority"><option value="">All priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+        <label class="filter-control category-filter"><span>Category</span><select id="category-filter" aria-label="Filter by category"><option value="">All categories</option><option>Claims Inquiry</option><option>Data Discrepancy</option><option>Access Request</option><option>System Bug</option><option>Compliance Review</option></select></label>
+        <label class="overdue-control"><input id="overdue-filter" type="checkbox"><span>Overdue only</span></label>
+        <label class="filter-control sort-control"><span>Sort</span><select id="sort-filter" aria-label="Sort tickets"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="due_soon">Due soon</option><option value="priority">Priority</option></select></label>
+        <button class="button button-reset" id="reset-filters" type="reset">Reset</button>
+      </form>
+
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">TICKET #</th><th scope="col">TITLE</th><th scope="col">CATEGORY</th><th scope="col">PRIORITY</th><th scope="col">STATUS</th><th scope="col">ASSIGNEE</th><th scope="col">DUE DATE</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody id="tickets-body"><tr><td class="table-message" colspan="8">Loading tickets…</td></tr></tbody>
+        </table>
+        <div class="empty-state" id="empty-state" hidden>
+          <span class="empty-mark" aria-hidden="true">⌕</span><strong>No tickets match these filters</strong>
+          <p>Try a different search, or create a ticket to get started.</p>
+          <button class="button button-outline" id="empty-new-ticket" type="button">＋ New Ticket</button>
+        </div>
+      </div>
+    </section>
+    <footer class="page-footer"><span>Claim &amp; Ticket Triage Desk</span><span><span class="live-dot"></span> Changes are saved locally</span></footer>
+  </main>
+
+  <dialog class="dialog create-dialog" id="create-dialog" aria-labelledby="create-title">
+    <form id="create-form">
+      <div class="dialog-header"><div><p class="eyebrow">NEW REQUEST</p><h2 id="create-title">Create a ticket</h2></div><button class="icon-button" type="button" data-close aria-label="Close dialog">×</button></div>
+      <p class="dialog-intro">Provide the request details. Priority determines the default response due date.</p>
+      <div class="form-grid">
+        <label class="form-field full-field">Title <span class="required-mark">*</span><input name="title" required minlength="4" maxlength="120" placeholder="Short summary of the request"></label>
+        <label class="form-field full-field">Description <span class="required-mark">*</span><textarea name="description" required minlength="10" maxlength="2000" rows="4" placeholder="Describe the issue, impact, and relevant context"></textarea></label>
+        <label class="form-field">Category <span class="required-mark">*</span><select name="category" required><option value="" disabled selected>Select category</option><option>Claims Inquiry</option><option>Data Discrepancy</option><option>Access Request</option><option>System Bug</option><option>Compliance Review</option></select></label>
+        <label class="form-field">Priority <span class="required-mark">*</span><select name="priority" required><option>Medium</option><option>Low</option><option>High</option><option>Critical</option></select></label>
+        <label class="form-field">Requester name <span class="required-mark">*</span><input name="requester_name" required maxlength="100" placeholder="Full name"></label>
+        <label class="form-field">Requester email <span class="required-mark">*</span><input name="requester_email" type="email" required placeholder="name@example.org"></label>
+        <label class="form-field">Assignee <span class="optional-mark">Optional</span><input name="assignee" maxlength="100" placeholder="Assign to an analyst"></label>
+        <label class="form-field">Due date <span class="optional-mark">Auto by priority if blank</span><input name="due_date" type="date"></label>
+      </div>
+      <p class="form-error" id="create-error" role="alert" aria-live="polite"></p>
+      <div class="dialog-actions"><button class="button button-outline" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Create ticket</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog detail-dialog" id="detail-dialog" aria-labelledby="detail-heading">
+    <form id="detail-form">
+      <div class="dialog-header"><div><p class="eyebrow">TICKET DETAILS <span class="heading-dot">·</span> <span id="detail-number"></span></p><h2 id="detail-heading">Ticket</h2></div><button class="icon-button" type="button" data-close aria-label="Close dialog">×</button></div>
+      <div class="detail-body">
+        <div class="detail-summary"><div><span class="detail-label">Category</span><strong id="detail-category"></strong></div><div><span class="detail-label">Due date</span><strong id="detail-due"></strong></div></div>
+        <section class="detail-block"><h3>Description</h3><p class="detail-description" id="detail-description"></p></section>
+        <section class="detail-block requester-block"><h3>Requester</h3><div><strong id="detail-requester"></strong><a id="detail-email"></a></div></section>
+        <div class="form-grid edit-grid">
+          <label class="form-field">Status<select id="edit-status" name="status"><option>New</option><option>In Review</option><option>Escalated</option><option>Resolved</option><option>Closed</option></select></label>
+          <label class="form-field">Priority<select id="edit-priority" name="priority"><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></label>
+          <label class="form-field full-field">Assignee<input id="edit-assignee" name="assignee" maxlength="100" placeholder="Unassigned"></label>
+          <label class="form-field full-field">Update note <span class="optional-mark">Required to reopen a closed ticket</span><textarea id="edit-note" name="note" rows="2" maxlength="1000" placeholder="Add context to this update..."></textarea></label>
+        </div>
+        <p class="form-error" id="detail-error" role="alert" aria-live="polite"></p>
+        <section class="audit-section"><div class="audit-heading"><h3>Audit history</h3><span id="audit-count"></span></div><ol class="audit-list" id="audit-list"></ol></section>
+      </div>
+      <div class="dialog-actions detail-actions"><button class="button button-danger-quiet" id="delete-ticket" type="button">Delete ticket</button><span class="action-spacer"></span><button class="button button-outline" type="button" data-close>Cancel</button><button class="button button-primary" type="submit">Save changes</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
